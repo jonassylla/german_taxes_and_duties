@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Ergebnis - Steuerrechner 2026{% endblock %}
+
+{% block content %}
+
+{# Macro für formatierte EUR-Beträge #}
+{% macro eur(val) %}{{ "{:,.2f}".format(val).replace(",", "X").replace(".", ",").replace("X", ".") }}{% endmacro %}
+
+{# Drag-Handle Icon (6-Punkt Grip) #}
+{% macro grip() %}
+<div class="drag-handle" title="Verschieben"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/><circle cx="8" cy="14" r="1.5"/></svg></div>
+{% endmacro %}
+
+<div id="sortable-sections">
+
+<!-- Parameter-Box -->
+<div class="glass-card mb-4" data-id="params">
+    {{ grip() }}
+    <form id="steuerform" method="post" action="{{ url_for('main.ergebnis') }}">
+        <div class="param-row-5">
+            <div class="param-col">
+                <label for="gehalt" class="form-label">Gehalt (EUR)</label>
+                <div style="display:flex;">
+                    <input type="text" inputmode="numeric" class="form-control" id="gehalt" name="gehalt"
+                           value="{{ '{:,.0f}'.format(params.gehalt).replace(',', '.') }}" required
+                           title="Brutto-Gehalt aus nicht-selbständiger Arbeit"
+                           style="border-radius:var(--radius-sm) 0 0 var(--radius-sm);">
+                    <select class="form-select input-group-text" id="gehalt_zeitraum" name="gehalt_zeitraum"
+                            style="max-width:100px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;">
+                        <option value="jahr" selected>/ Jahr</option>
+                        <option value="monat">/ Monat</option>
+                    </select>
+                </div>
+            </div>
+            <div class="param-col">
+                <label for="bundesland" class="form-label">Bundesland</label>
+                <select class="form-select" id="bundesland" name="bundesland" required
+                        title="Bestimmt den Kirchensteuersatz (8% in BW/BY, sonst 9%) und beeinflusst die Pflegeversicherung in Sachsen">
+                    {% for bl in ["Baden-Württemberg","Bayern","Berlin","Brandenburg","Bremen","Hamburg","Hessen","Mecklenburg-Vorpommern","Niedersachsen","Nordrhein-Westfalen","Rheinland-Pfalz","Saarland","Sachsen","Sachsen-Anhalt","Schleswig-Holstein","Thüringen"] %}
+                    <option value="{{ bl }}" {{ "selected" if params.bundesland == bl }}>{{ bl }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="param-col">
+                <label for="alter" class="form-label">Alter</label>
+                <input type="number" class="form-control" id="alter" name="alter"
+                       value="{{ params.alter }}" min="16" max="99" required
+                       title="Beeinflusst den Pflegeversicherungsbeitrag: Kinderlose zahlen ab 23 Jahren einen Zuschlag von 0,6%">
+            </div>
+            <div class="param-col">
+                <label class="form-label">Kirchensteuer</label>
+                <div class="switch-wrapper">
+                    <input class="form-check-input" type="checkbox" id="kirchensteuer" name="kirchensteuer"
+                           {{ "checked" if params.kirchensteuer }}
+                           title="Nur für Mitglieder einer Kirche/Religionsgemeinschaft. 8% der Lohnsteuer in BW/BY, sonst 9%"
+                           style="width:2.5em;height:1.25em;appearance:none;-webkit-appearance:none;border-radius:1em;position:relative;cursor:pointer;vertical-align:middle;">
+                    <label class="form-check-label" for="kirchensteuer" style="margin-left:0.4rem;">Aktiv</label>
+                </div>
+            </div>
+            <div class="param-col">
+                <label for="kinder" class="form-label">Kinder</label>
+                <input type="number" class="form-control" id="kinder" name="kinder"
+                       value="{{ params.kinder }}" min="0" max="10"
+                       title="Reduziert den Pflegeversicherungsbeitrag ab dem 2. Kind um je 0,25%. Beeinflusst Soli und Kirchensteuer über Kinderfreibeträge">
+            </div>
+        </div>
+        <div class="param-row-bottom">
+            <div class="param-col">
+                <label for="kv_typ" class="form-label">Krankenversicherung</label>
+                <select class="form-select" id="kv_typ" name="kv_typ"
+                        title="GKV: Beiträge anteilig vom Bruttolohn. PKV: Fester Monatsbeitrag, wählbar ab 73.800 EUR/Jahr (Versicherungspflichtgrenze 2026)">
+                    <option value="gkv" {{ "selected" if params.kv_typ == "gkv" }}>GKV</option>
+                    <option value="pkv" {{ "selected" if params.kv_typ == "pkv" }}>PKV</option>
+                </select>
+            </div>
+            <div class="param-col" id="zusatzbeitrag_container">
+                <label for="zusatzbeitrag" class="form-label">KV-Zusatzbeitrag (%)</label>
+                <input type="number" class="form-control" id="zusatzbeitrag" name="zusatzbeitrag"
+                       value="{{ params.zusatzbeitrag }}" min="0" max="5" step="0.1"
+                       title="Kassenindividueller Zusatzbeitrag zum allgemeinen GKV-Satz von 14,6%. Wird hälftig zwischen Arbeitnehmer und Arbeitgeber geteilt">
+            </div>
+            <div class="param-col">
+                <label class="form-label">Steuerklasse</label>
+                <input type="hidden" id="steuerklasse" name="steuerklasse" value="{{ params.steuerklasse }}">
+                <div class="stk-group">
+                    {% set stk_titles = {
+                        1: "Ledige, Geschiedene, dauerhaft Getrenntlebende",
+                        2: "Alleinerziehende mit Kind im Haushalt (Entlastungsbetrag 4.260 EUR)",
+                        3: "Verheiratete, wenn Partner Klasse V hat (doppelter Grundfreibetrag)",
+                        4: "Verheiratete mit ähnlich hohem Einkommen (Standard)",
+                        5: "Verheiratete, Gegenpart zu Klasse III (kein Grundfreibetrag)",
+                        6: "Zweit-/Nebenbeschäftigung (kein Grundfreibetrag, höchste Belastung)"
+                    } %}
+                    {% for nr, label in [(1,"I"),(2,"II"),(3,"III"),(4,"IV"),(5,"V"),(6,"VI")] %}
+                    <button type="button" class="stk-btn{{ ' active' if params.steuerklasse == nr }}"
+                            data-value="{{ nr }}" title="{{ stk_titles[nr] }}">{{ label }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Summary Cards -->
+<div class="sortable-section" data-id="summary">
+    {{ grip() }}
+<div class="summary-combined">
+    <div class="summary-card-combined sv-combined">
+        <div class="combined-header">Sozialversicherung</div>
+        <div class="combined-total switchable" data-value-jahr="{{ erg.sozialversicherung.gesamt }}" data-pct="{{ '{:.1f}'.format(erg.sv_quote).replace('.', ',') }}">{{ eur(erg.sozialversicherung.gesamt) }} &euro; / Jahr <span class="value-pct">({{ "{:.1f}".format(erg.sv_quote).replace(".", ",") }}%)</span></div>
+        <div class="combined-items">
+            <div class="combined-item">
+                <span class="combined-dot kv"></span>
+                <span class="combined-label">Krankenversicherung</span>
+                <span class="combined-value switchable" data-value-jahr="{{ erg.sozialversicherung.krankenversicherung }}">{{ eur(erg.sozialversicherung.krankenversicherung) }} &euro;</span>
+            </div>
+            <div class="combined-item">
+                <span class="combined-dot pv"></span>
+                <span class="combined-label">Pflegeversicherung</span>
+                <span class="combined-value switchable" data-value-jahr="{{ erg.sozialversicherung.pflegeversicherung }}">{{ eur(erg.sozialversicherung.pflegeversicherung) }} &euro;</span>
+            </div>
+            <div class="combined-item">
+                <span class="combined-dot rv"></span>
+                <span class="combined-label">Rentenversicherung</span>
+                <span class="combined-value switchable" data-value-jahr="{{ erg.sozialversicherung.rentenversicherung }}">{{ eur(erg.sozialversicherung.rentenversicherung) }} &euro;</span>
+            </div>
+            <div class="combined-item">
+                <span class="combined-dot alv"></span>
+                <span class="combined-label">Arbeitslosenversicherung</span>
+                <span class="combined-value switchable" data-value-jahr="{{ erg.sozialversicherung.arbeitslosenversicherung }}">{{ eur(erg.sozialversicherung.arbeitslosenversicherung) }} &euro;</span>
+            </div>
+        </div>
+    </div>
+    <div class="summary-card-combined steuern-combined">
+        <div class="combined-header">Steuern</div>
+        <div class="combined-total switchable" data-value-jahr="{{ erg.einkommensteuer + erg.solidaritaetszuschlag + erg.kirchensteuer }}" data-pct="{{ '{:.1f}'.format(erg.steuerquote).replace('.', ',') }}">{{ eur(erg.einkommensteuer + erg.solidaritaetszuschlag + erg.kirchensteuer) }} &euro; / Jahr <span class="value-pct">({{ "{:.1f}".format(erg.steuerquote).replace(".", ",") }}%)</span></div>
+        <div class="combined-items">
+            <div class="combined-item">
+                <span class="combined-dot est"></span>
+                <span class="combined-label">Einkommensteuer</span>
+                <span class="combined-value switchable" data-value-jahr="{{ erg.einkommensteuer }}">{{ eur(erg.einkommensteuer) }} &euro;</span>
+            </div>
+            <div class="combined-item">
+                <span class="combined-dot soli"></span>
+                <span class="combined-label">Solidaritätszuschlag</span>
+                <span class="combined-value switchable" data-value-jahr="{{ erg.solidaritaetszuschlag }}">{{ eur(erg.solidaritaetszuschlag) }} &euro;</span>
+            </div>
+            <div class="combined-item">
+                <span class="combined-dot kist"></span>
+                <span class="combined-label">Kirchensteuer</span>
+                <span class="combined-value switchable" data-value-jahr="{{ erg.kirchensteuer }}">{{ eur(erg.kirchensteuer) }} &euro;</span>
+            </div>
+        </div>
+        <div class="combined-divider"></div>
+        <div class="combined-netto">
+            <span class="combined-dot netto"></span>
+            <span class="combined-label">Netto</span>
+            <span class="combined-value netto-value switchable" data-value-jahr="{{ erg.nettojahresgehalt }}" data-nettoquote="{{ '{:.1f}'.format(100 - erg.abgabenquote).replace('.', ',') }}">{{ eur(erg.nettojahresgehalt) }} &euro; <span class="value-pct">({{ "{:.1f}".format(100 - erg.abgabenquote).replace(".", ",") }}%)</span></span>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Grenzabgaben-Aufschlüsselung -->
+<div class="glass-card mb-4 chart-container" data-id="chart-grenz">
+    {{ grip() }}
+    <div class="glass-card-header">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+        Abgaben und Einkommensverteilung
+    </div>
+    <div id="chart2" class="echart-box"></div>
+</div>
+
+<!-- Kombiniertes Diagramm -->
+<div class="glass-card mb-4 chart-container" data-id="chart-spektrum">
+    {{ grip() }}
+    <div class="glass-card-header">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Gehaltsverlauf
+    </div>
+    <div id="chart1" class="echart-box"></div>
+</div>
+
+<!-- Detail-Tabelle -->
+<div class="glass-card mb-4" data-id="detail">
+    {{ grip() }}
+    <div class="glass-card-header">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-violet)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        Detailaufstellung
+    </div>
+    <div style="overflow-x:auto;">
+        <table class="dark-table">
+            <thead>
+                <tr>
+                    <th>Position</th>
+                    <th class="text-end">Jahr (EUR)</th>
+                    <th class="text-end">Monat (EUR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="row-brutto">
+                    <td><strong>Bruttojahresgehalt</strong></td>
+                    <td class="text-end"><strong>{{ eur(erg.bruttojahresgehalt) }}</strong></td>
+                    <td class="text-end"><strong>{{ eur(erg.bruttomonatsgehalt) }}</strong></td>
+                </tr>
+                <tr class="row-section"><td colspan="3">Steuern</td></tr>
+                <tr>
+                    <td>Einkommensteuer</td>
+                    <td class="text-end text-danger">-{{ eur(erg.einkommensteuer) }}</td>
+                    <td class="text-end text-danger">-{{ eur(erg.einkommensteuer / 12) }}</td>
+                </tr>
+                <tr>
+                    <td>Solidaritätszuschlag</td>
+                    <td class="text-end text-danger">-{{ eur(erg.solidaritaetszuschlag) }}</td>
+                    <td class="text-end text-danger">-{{ eur(erg.solidaritaetszuschlag / 12) }}</td>
+                </tr>
+                <tr>
+                    <td>Kirchensteuer</td>
+                    <td class="text-end text-danger">-{{ eur(erg.kirchensteuer) }}</td>
+                    <td class="text-end text-danger">-{{ eur(erg.kirchensteuer / 12) }}</td>
+                </tr>
+                <tr class="row-section"><td colspan="3">Sozialversicherung</td></tr>
+                <tr>
+                    <td>Krankenversicherung</td>
+                    <td class="text-end text-danger">-{{ eur(erg.sozialversicherung.krankenversicherung) }}</td>
+                    <td class="text-end text-danger">-{{ eur(erg.sozialversicherung.krankenversicherung / 12) }}</td>
+                </tr>
+                <tr>
+                    <td>Pflegeversicherung</td>
+                    <td class="text-end text-danger">-{{ eur(erg.sozialversicherung.pflegeversicherung) }}</td>
+                    <td class="text-end text-danger">-{{ eur(erg.sozialversicherung.pflegeversicherung / 12) }}</td>
+                </tr>
+                <tr>
+                    <td>Rentenversicherung</td>
+                    <td class="text-end text-danger">-{{ eur(erg.sozialversicherung.rentenversicherung) }}</td>
+                    <td class="text-end text-danger">-{{ eur(erg.sozialversicherung.rentenversicherung / 12) }}</td>
+                </tr>
+                <tr>
+                    <td>Arbeitslosenversicherung</td>
+                    <td class="text-end text-danger">-{{ eur(erg.sozialversicherung.arbeitslosenversicherung) }}</td>
+                    <td class="text-end text-danger">-{{ eur(erg.sozialversicherung.arbeitslosenversicherung / 12) }}</td>
+                </tr>
+                <tr class="row-netto">
+                    <td><strong>Nettojahresgehalt</strong></td>
+                    <td class="text-end text-success"><strong>{{ eur(erg.nettojahresgehalt) }}</strong></td>
+                    <td class="text-end text-success"><strong>{{ eur(erg.nettomonatsgehalt) }}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</div><!-- /sortable-sections -->
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>initCharts({{ chart_data | safe }});</script>
+{% endblock %}

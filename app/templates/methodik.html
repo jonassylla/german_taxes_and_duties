@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% block title %}Methodik &mdash; Steuer- &amp; Abgabenrechner 2026{% endblock %}
+
+{% block content %}
+<div class="hero-title">
+    <h1>Berechnungsmethodik</h1>
+    <p>Formeln, Parameter und Quellen f&uuml;r das Steuerjahr 2026</p>
+</div>
+
+<!-- ===== Einkommensteuer-Tarif ===== -->
+<div class="glass-card mb-4">
+    <div class="glass-card-header">&sect; 32a EStG &mdash; Einkommensteuer-Tarif 2026</div>
+    <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">
+        Die Einkommensteuer wird auf das <strong>zu versteuernde Einkommen</strong> (ZVE)
+        angewendet. Der Tarif ist progressiv und besteht aus f&uuml;nf Zonen.
+        Das Ergebnis wird auf volle Euro abgerundet (&sect;&nbsp;32a Abs.&nbsp;1 S.&nbsp;6 EStG).
+    </p>
+    <table class="dark-table">
+        <thead>
+            <tr>
+                <th>Zone</th>
+                <th>ZVE-Bereich</th>
+                <th>Formel</th>
+                <th class="text-end">Grenzsteuersatz</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>0</td>
+                <td>0 &ndash; 12.348&nbsp;&euro;</td>
+                <td>0</td>
+                <td class="text-end">0&nbsp;%</td>
+            </tr>
+            <tr>
+                <td>1</td>
+                <td>12.349 &ndash; 17.799&nbsp;&euro;</td>
+                <td>(914,51 &middot; y + 1.400) &middot; y
+                    <span style="color:var(--text-muted);font-size:0.8rem;display:block;">y = (ZVE &minus; 12.348) / 10.000</span>
+                </td>
+                <td class="text-end">14 &ndash; 24&nbsp;%</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td>17.800 &ndash; 69.878&nbsp;&euro;</td>
+                <td>(173,10 &middot; z + 2.397) &middot; z + 1.034,87
+                    <span style="color:var(--text-muted);font-size:0.8rem;display:block;">z = (ZVE &minus; 17.799) / 10.000</span>
+                </td>
+                <td class="text-end">24 &ndash; 42&nbsp;%</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td>69.879 &ndash; 277.825&nbsp;&euro;</td>
+                <td>0,42 &middot; ZVE &minus; 11.135,63</td>
+                <td class="text-end">42&nbsp;%</td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td>ab 277.826&nbsp;&euro;</td>
+                <td>0,45 &middot; ZVE &minus; 19.470,38</td>
+                <td class="text-end">45&nbsp;%</td>
+            </tr>
+        </tbody>
+    </table>
+    <p style="color:var(--text-muted);font-size:0.8rem;margin-top:0.75rem;">
+        Quelle: <a href="https://www.gesetze-im-internet.de/estg/__32a.html" target="_blank" rel="noopener" style="color:var(--accent-primary);">&sect;&nbsp;32a EStG</a>
+        &mdash; Tarifwerte gem&auml;&szlig; Steuerfortentwicklungsgesetz (SteFeG)
+    </p>
+</div>
+
+<!-- ===== Zu versteuerndes Einkommen ===== -->
+<div class="glass-card mb-4">
+    <div class="glass-card-header">Zu versteuerndes Einkommen (ZVE)</div>
+    <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">
+        Vom Bruttojahresgehalt werden steuerliche Freibetr&auml;ge und die Vorsorgepauschale abgezogen:
+    </p>
+    <div style="background:rgba(255,255,255,0.04);border-radius:var(--radius-sm);padding:1.25rem;font-family:monospace;font-size:0.95rem;line-height:1.8;">
+        <span style="color:var(--accent-primary);">ZVE</span> = Bruttojahresgehalt<br>
+        &emsp;&emsp;&minus; Arbeitnehmer-Pauschbetrag<br>
+        &emsp;&emsp;&minus; Sonderausgaben-Pauschbetrag<br>
+        &emsp;&emsp;&minus; Vorsorgepauschale<br>
+        &emsp;&emsp;&minus; Entlastungsbetrag Alleinerziehende <span style="color:var(--text-muted);">(nur Klasse II)</span>
+    </div>
+</div>
+
+<!-- ===== Steuerklassen ===== -->
+<div class="glass-card mb-4">
+    <div class="glass-card-header">Steuerklassen &mdash; Freibetr&auml;ge und Besonderheiten</div>
+    <table class="dark-table">
+        <thead>
+            <tr>
+                <th>Parameter</th>
+                {% for nr in [1,2,3,4,5,6] %}
+                <th class="text-end">{{ ['I','II','III','IV','V','VI'][nr-1] }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Grundfreibetrag</td>
+                {% for nr in [1,2,3,4,5,6] %}
+                <td class="text-end">{{ "{:,.0f}".format(steuerklassen[nr].grundfreibetrag).replace(",", ".") }}&nbsp;&euro;</td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td>AN-Pauschbetrag</td>
+                {% for nr in [1,2,3,4,5,6] %}
+                <td class="text-end">{{ "{:,.0f}".format(steuerklassen[nr].arbeitnehmer_pauschbetrag).replace(",", ".") }}&nbsp;&euro;</td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td>Sonderausgaben-Pauschbetrag</td>
+                {% for nr in [1,2,3,4,5,6] %}
+                <td class="text-end">{{ "{:,.0f}".format(steuerklassen[nr].sonderausgaben_pauschbetrag).replace(",", ".") }}&nbsp;&euro;</td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td>Entlastung Alleinerziehende</td>
+                {% for nr in [1,2,3,4,5,6] %}
+                <td class="text-end">{{ "{:,.0f}".format(steuerklassen[nr].entlastungsbetrag_alleinerziehende).replace(",", ".") }}&nbsp;&euro;</td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td>Soli-Freigrenze</td>
+                {% for nr in [1,2,3,4,5,6] %}
+                <td class="text-end">{{ "{:,.0f}".format(steuerklassen[nr].soli_freigrenze).replace(",", ".") }}&nbsp;&euro;</td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td>Splittingverfahren</td>
+                {% for nr in [1,2,3,4,5,6] %}
+                <td class="text-end">{{ "Ja" if steuerklassen[nr].splitting else "–" }}</td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td>Vorsorgepauschale</td>
+                {% for nr in [1,2,3,4,5,6] %}
+                <td class="text-end">{{ "Ja" if steuerklassen[nr].vorsorgepauschale else "–" }}</td>
+                {% endfor %}
+            </tr>
+        </tbody>
+    </table>
+    <p style="color:var(--text-muted);font-size:0.8rem;margin-top:0.75rem;">
+        Klasse III: Splittingverfahren &mdash; ZVE wird halbiert, Tarif angewendet, Ergebnis verdoppelt.<br>
+        Klasse V/VI: Kein Grundfreibetrag &mdash; dieser wird im Tarif durch Addition von 12.348&nbsp;&euro; zum ZVE neutralisiert.
+    </p>
+</div>
+
+<!-- ===== Vorsorgepauschale ===== -->
+<div class="glass-card mb-4">
+    <div class="glass-card-header">&sect; 39b Abs. 2 S. 5 Nr. 3 EStG &mdash; Vorsorgepauschale</div>
+    <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">
+        Die Vorsorgepauschale ist ein steuerlicher Abzug und unterscheidet sich von den tats&auml;chlichen
+        Sozialversicherungsbeitr&auml;gen. Sie besteht aus drei Teilbetr&auml;gen:
+    </p>
+    <table class="dark-table">
+        <thead>
+            <tr>
+                <th>Teilbetrag</th>
+                <th>Formel</th>
+                <th>Hinweis</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Rentenversicherung</strong></td>
+                <td>{{ (sv.rv_an * 100)|round(1) }}&nbsp;% &times; min(Brutto, {{ "{:,.0f}".format(sv.bbg_rv_alv).replace(",", ".") }}&nbsp;&euro;)</td>
+                <td style="color:var(--text-muted);font-size:0.85rem;">AN-Anteil, identisch mit tats&auml;chlichem Beitrag</td>
+            </tr>
+            <tr>
+                <td><strong>Krankenversicherung</strong></td>
+                <td>({{ (sv.kv_ermaessigt_an * 100)|round(1) }}&nbsp;% + Zusatzbeitrag/2) &times; min(Brutto, {{ "{:,.0f}".format(sv.bbg_kv_pv).replace(",", ".") }}&nbsp;&euro;)</td>
+                <td style="color:var(--text-muted);font-size:0.85rem;">
+                    <strong>Erm&auml;&szlig;igter</strong> Beitragssatz (14,0&nbsp;%/2 = 7,0&nbsp;%),
+                    nicht der allgemeine (14,6&nbsp;%/2 = 7,3&nbsp;%)
+                </td>
+            </tr>
+            <tr>
+                <td><strong>Pflegeversicherung</strong></td>
+                <td>PV-Satz &times; min(Brutto, {{ "{:,.0f}".format(sv.bbg_kv_pv).replace(",", ".") }}&nbsp;&euro;)</td>
+                <td style="color:var(--text-muted);font-size:0.85rem;">Tats&auml;chlicher PV-Satz inkl. Zu-/Abschl&auml;gen</td>
+            </tr>
+        </tbody>
+    </table>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.75rem;">
+        <strong>Arbeitslosenversicherung:</strong>
+        Wird ab 2026 erstmals ber&uuml;cksichtigt, aber nur wenn die Summe aus KV-, PV- und ALV-Teilbetrag
+        1.900&nbsp;&euro; nicht &uuml;bersteigt. Bei &uuml;blichen Geh&auml;ltern wird diese Grenze immer &uuml;berschritten,
+        sodass der ALV-Teilbetrag in der Praxis entf&auml;llt.
+    </p>
+    <p style="color:var(--text-muted);font-size:0.8rem;margin-top:0.5rem;">
+        Quellen:
+        <a href="https://www.gesetze-im-internet.de/estg/__39b.html" target="_blank" rel="noopener" style="color:var(--accent-primary);">&sect;&nbsp;39b EStG</a>,
+        <a href="https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2025-08-14-vorsorgepau-lohnsteuerabzugsverfahren.html" target="_blank" rel="noopener" style="color:var(--accent-primary);">BMF-Schreiben vom 14.08.2025</a>,
+        <a href="https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2025-11-12-PAP-2026.html" target="_blank" rel="noopener" style="color:var(--accent-primary);">BMF Programmablaufplan 2026</a>
+    </p>
+</div>
+
+<!-- ===== Solidaritätszuschlag ===== -->
+<div class="glass-card mb-4">
+    <div class="glass-card-header">&sect; 4 SolZG &mdash; Solidarit&auml;tszuschlag</div>
+    <table class="dark-table">
+        <thead>
+            <tr>
+                <th>Regel</th>
+                <th>Formel</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Unter Freigrenze</td>
+                <td>ESt &le; Freigrenze &rarr; <strong>0&nbsp;&euro;</strong></td>
+            </tr>
+            <tr>
+                <td>Milderungszone</td>
+                <td>11,9&nbsp;% &times; (ESt &minus; Freigrenze)</td>
+            </tr>
+            <tr>
+                <td>Regul&auml;rer Satz</td>
+                <td>5,5&nbsp;% &times; ESt</td>
+            </tr>
+            <tr>
+                <td><strong>Ergebnis</strong></td>
+                <td><strong>Minimum</strong> aus Milderungszone und regul&auml;rem Satz</td>
+            </tr>
+        </tbody>
+    </table>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.75rem;">
+        Freigrenzen: 20.350&nbsp;&euro; (Klassen I, II, IV, V, VI) bzw. 40.700&nbsp;&euro; (Klasse III).
+    </p>
+    <p style="color:var(--text-muted);font-size:0.8rem;">
+        Quelle: <a href="https://www.gesetze-im-internet.de/solzg_1995/__4.html" target="_blank" rel="noopener" style="color:var(--accent-primary);">&sect;&nbsp;4 SolZG</a>
+    </p>
+</div>
+
+<!-- ===== Kirchensteuer ===== -->
+<div class="glass-card mb-4">
+    <div class="glass-card-header">Kirchensteuer</div>
+    <table class="dark-table">
+        <thead>
+            <tr>
+                <th>Bundesland</th>
+                <th class="text-end">Satz</th>
+                <th>Formel</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Bayern, Baden-W&uuml;rttemberg</td>
+                <td class="text-end">8&nbsp;%</td>
+                <td>8&nbsp;% &times; ESt</td>
+            </tr>
+            <tr>
+                <td>Alle anderen Bundesl&auml;nder</td>
+                <td class="text-end">9&nbsp;%</td>
+                <td>9&nbsp;% &times; ESt</td>
+            </tr>
+        </tbody>
+    </table>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.75rem;">
+        Wird nur berechnet, wenn im Formular aktiviert.
+    </p>
+</div>
+
+<!-- ===== Sozialversicherung ===== -->
+<div class="glass-card mb-4">
+    <div class="glass-card-header">Sozialversicherungsbeitr&auml;ge 2026 (Arbeitnehmeranteil)</div>
+    <table class="dark-table">
+        <thead>
+            <tr>
+                <th>Versicherung</th>
+                <th class="text-end">Beitragssatz (AN)</th>
+                <th class="text-end">BBG (Jahr)</th>
+                <th>Besonderheiten</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Krankenversicherung (KV)</td>
+                <td class="text-end">{{ (sv.kv_allgemein_an * 100)|round(1) }}&nbsp;% + Zusatzbeitrag/2</td>
+                <td class="text-end">{{ "{:,.0f}".format(sv.bbg_kv_pv).replace(",", ".") }}&nbsp;&euro;</td>
+                <td style="color:var(--text-muted);font-size:0.85rem;">
+                    Allgemeiner Satz: 14,6&nbsp;%/2&nbsp;=&nbsp;7,3&nbsp;%<br>
+                    Durchschn. Zusatzbeitrag 2026: 2,9&nbsp;% &rarr; AN: 1,45&nbsp;%<br>
+                    Gesamt-AN: 8,75&nbsp;%
+                </td>
+            </tr>
+            <tr>
+                <td>Pflegeversicherung (PV)</td>
+                <td class="text-end">{{ (sv.pv_basis * 100)|round(1) }}&nbsp;% Basis</td>
+                <td class="text-end">{{ "{:,.0f}".format(sv.bbg_kv_pv).replace(",", ".") }}&nbsp;&euro;</td>
+                <td style="color:var(--text-muted);font-size:0.85rem;">
+                    +&nbsp;{{ (sv.pv_zuschlag_kinderlos * 100)|round(1) }}&nbsp;% kinderlos ab 23 Jahren<br>
+                    &minus;&nbsp;{{ (sv.pv_abschlag_pro_kind * 100)|round(2) }}&nbsp;% pro Kind ab dem 2. Kind (max 4 Abschl&auml;ge)<br>
+                    +&nbsp;{{ (sv.pv_sachsen_zuschlag * 100)|round(1) }}&nbsp;% Zuschlag in Sachsen
+                </td>
+            </tr>
+            <tr>
+                <td>Rentenversicherung (RV)</td>
+                <td class="text-end">{{ (sv.rv_an * 100)|round(1) }}&nbsp;%</td>
+                <td class="text-end">{{ "{:,.0f}".format(sv.bbg_rv_alv).replace(",", ".") }}&nbsp;&euro;</td>
+                <td style="color:var(--text-muted);font-size:0.85rem;">Beitragssatz gesamt: 18,6&nbsp;%</td>
+            </tr>
+            <tr>
+                <td>Arbeitslosenversicherung (ALV)</td>
+                <td class="text-end">{{ (sv.alv_an * 100)|round(1) }}&nbsp;%</td>
+                <td class="text-end">{{ "{:,.0f}".format(sv.bbg_rv_alv).replace(",", ".") }}&nbsp;&euro;</td>
+                <td style="color:var(--text-muted);font-size:0.85rem;">Beitragssatz gesamt: 2,6&nbsp;%</td>
+            </tr>
+        </tbody>
+    </table>
+    <p style="color:var(--text-muted);font-size:0.8rem;margin-top:0.75rem;">
+        BBG = Beitragsbemessungsgrenze. Einkommen oberhalb der BBG ist beitragsfrei.<br>
+        Quellen:
+        <a href="https://www.bundesregierung.de/breg-de/aktuelles/sozialversicherungs-rechengroessen-2026-2318730" target="_blank" rel="noopener" style="color:var(--accent-primary);">Sozialversicherungs-Rechengr&ouml;&szlig;en 2026</a>,
+        <a href="https://www.gesetze-im-internet.de/sgb_5/__241.html" target="_blank" rel="noopener" style="color:var(--accent-primary);">&sect;&nbsp;241 SGB V (KV)</a>,
+        <a href="https://www.gesetze-im-internet.de/sgb_11/__55.html" target="_blank" rel="noopener" style="color:var(--accent-primary);">&sect;&nbsp;55 SGB XI (PV)</a>
+    </p>
+</div>
+
+<!-- ===== Berechnungsreihenfolge ===== -->
+<div class="glass-card mb-4">
+    <div class="glass-card-header">Berechnungsreihenfolge</div>
+    <ol style="color:var(--text-muted);font-size:0.9rem;padding-left:1.5rem;line-height:2;">
+        <li><strong style="color:var(--text-light);">Sozialversicherungsbeitr&auml;ge</strong> &mdash; KV, PV, RV, ALV auf Basis des Bruttojahresgehalts (gedeckelt an BBG)</li>
+        <li><strong style="color:var(--text-light);">Vorsorgepauschale</strong> &mdash; Steuerlicher Abzug nach &sect;&nbsp;39b EStG (RV + KV<sub>erm&auml;&szlig;igt</sub> + PV)</li>
+        <li><strong style="color:var(--text-light);">Zu versteuerndes Einkommen</strong> &mdash; Brutto minus Pauschbetr&auml;ge und Vorsorgepauschale</li>
+        <li><strong style="color:var(--text-light);">Einkommensteuer</strong> &mdash; Tarif nach &sect;&nbsp;32a EStG (ggf. Splittingverfahren f&uuml;r Klasse III)</li>
+        <li><strong style="color:var(--text-light);">Solidarit&auml;tszuschlag</strong> &mdash; 5,5&nbsp;% der ESt mit Freigrenze und Milderungszone</li>
+        <li><strong style="color:var(--text-light);">Kirchensteuer</strong> &mdash; 8&nbsp;% bzw. 9&nbsp;% der ESt (optional)</li>
+        <li><strong style="color:var(--text-light);">Nettojahresgehalt</strong> &mdash; Brutto &minus; SV-Beitr&auml;ge &minus; ESt &minus; Soli &minus; Kirchensteuer</li>
+    </ol>
+</div>
+
+<!-- ===== Einschränkungen ===== -->
+<div class="glass-card mb-4">
+    <div class="glass-card-header">Einschr&auml;nkungen</div>
+    <ul style="color:var(--text-muted);font-size:0.9rem;padding-left:1.5rem;line-height:2;">
+        <li>Berechnet wird die <strong>Lohnsteuer</strong> (Quellensteuer auf Arbeitslohn), nicht die Einkommensteuer-Veranlagung</li>
+        <li>Keine Ber&uuml;cksichtigung von: Werbungskosten &uuml;ber Pauschbetrag, Sonderausgaben &uuml;ber Pauschbetrag,
+            au&szlig;ergew&ouml;hnliche Belastungen, Freibetr&auml;ge auf der Lohnsteuerkarte</li>
+        <li>PKV-Versicherte: Nur KV-Beitrag = 0 modelliert; individuelle PKV-Pr&auml;mie wird nicht berechnet</li>
+        <li>Kein 13. Monatsgehalt, Urlaubsgeld oder sonstige Sonderzahlungen</li>
+        <li>Steuerklasse VI: Keine Vorsorgepauschale, kein AN-Pauschbetrag</li>
+    </ul>
+</div>
+{% endblock %}

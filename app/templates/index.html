@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Steuer- &amp; Abgabenrechner 2026{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6" style="flex:0 0 680px;max-width:100%;">
+        <div class="hero-title">
+            <h1>Brutto-Netto-Rechner</h1>
+            <p>Steuern und Sozialabgaben für 2026 berechnen</p>
+        </div>
+
+        <div class="glass-card">
+            <form id="steuerform" method="post" action="{{ url_for('main.ergebnis') }}">
+                <div class="row g-3">
+                    <!-- Gehalt -->
+                    <div class="col-md-6">
+                        <label for="gehalt" class="form-label">Gehalt (EUR)</label>
+                        <div style="display:flex;">
+                            <input type="text" inputmode="numeric" class="form-control" id="gehalt" name="gehalt"
+                                   value="50.000" required
+                                   title="Brutto-Gehalt aus nicht-selbständiger Arbeit"
+                                   style="border-radius:var(--radius-sm) 0 0 var(--radius-sm);">
+                            <select class="form-select input-group-text" id="gehalt_zeitraum" name="gehalt_zeitraum"
+                                    style="max-width:110px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;">
+                                <option value="jahr" selected>/ Jahr</option>
+                                <option value="monat">/ Monat</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Steuerklasse -->
+                    <div class="col-md-6">
+                        <label for="steuerklasse" class="form-label">Steuerklasse</label>
+                        <select class="form-select" id="steuerklasse" name="steuerklasse" required
+                                title="Bestimmt die Höhe der Lohnsteuer-Abzüge">
+                            <option value="1" title="Ledige, Geschiedene, dauerhaft Getrenntlebende">I</option>
+                            <option value="2" title="Alleinerziehende mit Kind im Haushalt">II (Alleinerziehend)</option>
+                            <option value="3" title="Verheiratete, wenn Partner Klasse V hat (doppelter Grundfreibetrag)">III (Verheiratet)</option>
+                            <option value="4" title="Verheiratete mit ähnlich hohem Einkommen">IV (Verheiratet)</option>
+                            <option value="5" title="Gegenpart zu Klasse III (kein Grundfreibetrag)">V (Verheiratet)</option>
+                            <option value="6" title="Zweit-/Nebenbeschäftigung (höchste Belastung)">VI (Zweitjob)</option>
+                        </select>
+                    </div>
+
+                    <!-- Bundesland -->
+                    <div class="col-md-6">
+                        <label for="bundesland" class="form-label">Bundesland</label>
+                        <select class="form-select" id="bundesland" name="bundesland" required
+                                title="Bestimmt den Kirchensteuersatz (8% in BW/BY, sonst 9%) und beeinflusst die Pflegeversicherung in Sachsen">
+                            <option value="Baden-Württemberg">Baden-Württemberg</option>
+                            <option value="Bayern">Bayern</option>
+                            <option value="Berlin" selected>Berlin</option>
+                            <option value="Brandenburg">Brandenburg</option>
+                            <option value="Bremen">Bremen</option>
+                            <option value="Hamburg">Hamburg</option>
+                            <option value="Hessen">Hessen</option>
+                            <option value="Mecklenburg-Vorpommern">Mecklenburg-Vorpommern</option>
+                            <option value="Niedersachsen">Niedersachsen</option>
+                            <option value="Nordrhein-Westfalen">Nordrhein-Westfalen</option>
+                            <option value="Rheinland-Pfalz">Rheinland-Pfalz</option>
+                            <option value="Saarland">Saarland</option>
+                            <option value="Sachsen">Sachsen</option>
+                            <option value="Sachsen-Anhalt">Sachsen-Anhalt</option>
+                            <option value="Schleswig-Holstein">Schleswig-Holstein</option>
+                            <option value="Thüringen">Thüringen</option>
+                        </select>
+                    </div>
+
+                    <!-- Alter -->
+                    <div class="col-md-3">
+                        <label for="alter" class="form-label">Alter</label>
+                        <input type="number" class="form-control" id="alter" name="alter"
+                               value="30" min="16" max="99" required
+                               title="Beeinflusst den Pflegeversicherungsbeitrag: Kinderlose zahlen ab 23 Jahren einen Zuschlag von 0,6%">
+                    </div>
+
+                    <!-- Kinder -->
+                    <div class="col-md-3">
+                        <label for="kinder" class="form-label">Kinder</label>
+                        <input type="number" class="form-control" id="kinder" name="kinder"
+                               value="0" min="0" max="10"
+                               title="Reduziert den Pflegeversicherungsbeitrag ab dem 2. Kind um je 0,25%. Beeinflusst Soli und Kirchensteuer über Kinderfreibeträge">
+                    </div>
+
+                    <!-- KV-Typ -->
+                    <div class="col-md-4">
+                        <label for="kv_typ" class="form-label">Krankenversicherung</label>
+                        <select class="form-select" id="kv_typ" name="kv_typ"
+                                title="GKV: Beiträge anteilig vom Bruttolohn. PKV: Fester Monatsbeitrag, wählbar ab 73.800 EUR/Jahr (Versicherungspflichtgrenze 2026)">
+                            <option value="gkv" selected>Gesetzlich (GKV)</option>
+                            <option value="pkv">Privat (PKV)</option>
+                        </select>
+                    </div>
+
+                    <!-- Zusatzbeitrag -->
+                    <div class="col-md-4" id="zusatzbeitrag_container">
+                        <label for="zusatzbeitrag" class="form-label">KV-Zusatzbeitrag (%)</label>
+                        <input type="number" class="form-control" id="zusatzbeitrag" name="zusatzbeitrag"
+                               value="2.9" min="0" max="5" step="0.1"
+                               title="Kassenindividueller Zusatzbeitrag zum allgemeinen GKV-Satz von 14,6%. Wird hälftig zwischen Arbeitnehmer und Arbeitgeber geteilt">
+                    </div>
+
+                    <!-- Kirchensteuer -->
+                    <div class="col-md-4">
+                        <label class="form-label">Kirchensteuer</label>
+                        <div style="margin-top:0.5rem;">
+                            <input class="form-check-input" type="checkbox" id="kirchensteuer" name="kirchensteuer"
+                                   title="Nur für Mitglieder einer Kirche/Religionsgemeinschaft. 8% der Lohnsteuer in BW/BY, sonst 9%"
+                                   style="width:2.5em;height:1.25em;appearance:none;-webkit-appearance:none;border-radius:1em;position:relative;cursor:pointer;vertical-align:middle;">
+                            <label class="form-check-label" for="kirchensteuer" style="margin-left:0.4rem;">Kirchensteuerpflichtig</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top:1.5rem;text-align:center;">
+                    <button type="submit" class="btn-gradient">Berechnen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

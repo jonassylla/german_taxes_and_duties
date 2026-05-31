@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Steuer- &amp; Abgabenrechner 2026{% endblock %}</title>
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar-glass">
+        <div class="container" style="display:flex;align-items:center;gap:1.5rem;">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="url(#grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4facfe"/><stop offset="100%" stop-color="#00f2fe"/></linearGradient></defs>
+                    <rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><rect x="8" y="10" width="3" height="3" rx="0.5"/><rect x="13" y="10" width="3" height="3" rx="0.5"/><rect x="8" y="15" width="3" height="3" rx="0.5"/><rect x="13" y="15" width="3" height="3" rx="0.5"/>
+                </svg>
+                Steuer- und Abgabenrechner
+            </a>
+            <a class="nav-link" href="{{ url_for('main.index') }}" style="color:#8b95a5;text-decoration:none;font-size:0.9rem;">Neue Berechnung</a>
+            <a class="nav-link" href="{{ url_for('main.methodik') }}" style="color:#8b95a5;text-decoration:none;font-size:0.9rem;">Methodik</a>
+        </div>
+    </nav>
+
+    <main class="container my-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert-glass" role="alert">
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <div class="container">
+            Steuer- &amp; Abgabenrechner Deutschland 2026 &mdash; Alle Angaben ohne Gewähr
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/form_handler.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1/Sortable.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
